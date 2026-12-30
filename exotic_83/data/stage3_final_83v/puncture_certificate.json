@@ -1,0 +1,141 @@
+{
+  "stage": "stage3_certified_puncture_and_reclosure",
+  "status": "PASS",
+  "closed_input_path": "data/stage2_compact/cycle_273.tri.npz",
+  "closed_input_sha256": "61fda4236a8046522f4ae27db75a9e582ac44488b8bf8b943e0ad6459db37844",
+  "closed_canonical_facets_sha256": "0897f70a0e69be345e6e3ca512e1e38b83f39dd687ff4439d90be1d9e4481364",
+  "punctured_ball_path": "data/stage3_final_83v/exotic_4ball_punctured.tri.npz",
+  "punctured_ball_sha256": "49996b0e6bfd417dbba7a15ab1670fcde4436eea08b07668ed36373b1b77af5b",
+  "punctured_canonical_facets_sha256": "b7170009e3ca8dafce91be70c30fc1942da4717317226d6822c87d08636e2081",
+  "puncture_record": {
+    "removed_simplex_index": 97,
+    "removed_simplex_vertices": [
+      14,
+      32,
+      55,
+      72,
+      79
+    ],
+    "boundary_parametrization": [
+      {
+        "standard_facet": 0,
+        "complement_simplex": 2699,
+        "complement_facet": 2,
+        "standard_to_complement_local_perm": [
+          2,
+          0,
+          1,
+          3,
+          4
+        ],
+        "global_tet_vertices_in_standard_order": [
+          32,
+          55,
+          72,
+          79
+        ]
+      },
+      {
+        "standard_facet": 1,
+        "complement_simplex": 2692,
+        "complement_facet": 1,
+        "standard_to_complement_local_perm": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "global_tet_vertices_in_standard_order": [
+          14,
+          55,
+          72,
+          79
+        ]
+      },
+      {
+        "standard_facet": 2,
+        "complement_simplex": 237,
+        "complement_facet": 2,
+        "standard_to_complement_local_perm": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "global_tet_vertices_in_standard_order": [
+          14,
+          32,
+          72,
+          79
+        ]
+      },
+      {
+        "standard_facet": 3,
+        "complement_simplex": 3252,
+        "complement_facet": 3,
+        "standard_to_complement_local_perm": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "global_tet_vertices_in_standard_order": [
+          14,
+          32,
+          55,
+          79
+        ]
+      },
+      {
+        "standard_facet": 4,
+        "complement_simplex": 2039,
+        "complement_facet": 2,
+        "standard_to_complement_local_perm": [
+          0,
+          1,
+          3,
+          4,
+          2
+        ],
+        "global_tet_vertices_in_standard_order": [
+          14,
+          32,
+          55,
+          72
+        ]
+      }
+    ]
+  },
+  "verification": {
+    "closed_f_vector": [
+      83,
+      1929,
+      6906,
+      8430,
+      3372
+    ],
+    "closed_chi": 2,
+    "complement_f_vector": [
+      83,
+      1929,
+      6906,
+      8430,
+      3371
+    ],
+    "complement_chi": 1,
+    "boundary_f_vector": [
+      5,
+      10,
+      10,
+      5
+    ],
+    "boundary_is_standard_dDelta4": true,
+    "boundary_orientation_consistent": true,
+    "exact_bit_for_bit_reclosure": true
+  },
+  "seconds": 0.298,
+  "conclusion": "Removed piece is an embedded standard closed 4-simplex; complement W has chi=1 and entire boundary PL-isomorphic to standard S^3 = d(Delta^4) with consistent induced orientation; gluing the recorded simplex back reproduces the closed input bit-for-bit."
+}

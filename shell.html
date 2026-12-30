@@ -1,0 +1,2119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>klein-lab — 4D Repulsive Surfaces &amp; 2026 Non-Orientable Untangler</title>
+<style>
+:root{
+  --bg:#0b0e14;--panel:rgba(13,17,24,0.88);--border:#232b3a;--fg:#d8dee9;--muted:#7f8ea3;
+  --accent:#4fd1c5;--coral:#ff5548;--amber:#f6ad55;--green:#68d391;
+  --mono:'JetBrains Mono','Fira Code',ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:12px/1.4 var(--mono);user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab}
+#gl:active{cursor:grabbing}
+.hud{position:fixed;top:12px;left:12px;width:296px;max-height:calc(100vh - 24px);overflow-y:auto;
+  background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:10px 12px;
+  backdrop-filter:blur(8px);display:flex;flex-direction:column;gap:8px;z-index:10}
+.hud.hidden{display:none}
+.hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:6px}
+.hdr h1{font-size:13px;font-weight:700;letter-spacing:0.04em;color:#fff}
+.badge{font-size:10px;padding:1px 6px;border-radius:3px;border:1px solid var(--border);color:var(--accent)}
+.badge.warn{color:var(--amber);border-color:#5a4326}
+.sec{display:flex;flex-direction:column;gap:5px;border-bottom:1px solid var(--border);padding-bottom:7px}
+.sec:last-child{border-bottom:none;padding-bottom:0}
+.lbl{font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted)}
+.row{display:flex;gap:4px;flex-wrap:wrap}
+button,select{background:#151b26;color:var(--fg);border:1px solid var(--border);border-radius:4px;
+  padding:4px 7px;font:11px var(--mono);cursor:pointer;transition:border-color .12s,background .12s}
+button:hover,select:hover{border-color:#3b4861;background:#1b2332}
+button.on{background:#173236;border-color:var(--accent);color:#fff}
+button.danger{border-color:#692a27;color:#ff9b93}
+button.grow{flex:1}
+button.xs{padding:2px 5px;font-size:10px}
+.srow{display:grid;grid-template-columns:76px 1fr 44px;align-items:center;gap:6px;font-size:11px}
+.srow input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.srow .val{text-align:right;color:#fff;font-variant-numeric:tabular-nums}
+.numin{width:36px;background:#0d131d;border:1px solid var(--border);color:var(--fg);font:11px/1.2 var(--mono);padding:3px 2px;border-radius:3px;text-align:center;-moz-appearance:textfield;appearance:textfield}
+.selin{background:#0d131d;border:1px solid var(--border);color:var(--fg);font:11px/1.2 var(--mono);padding:3px 5px;border-radius:3px;flex:1}
+.note{font-size:10px;color:var(--muted);line-height:1.35;margin-top:4px;border-left:2px solid var(--border);padding-left:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:11px;font-variant-numeric:tabular-nums}
+.stat{display:flex;justify-content:space-between}
+.stat span:first-child{color:var(--muted)}
+.stat .hot{color:var(--coral);font-weight:700}
+.stat .ok{color:var(--accent)}
+.term{position:fixed;right:12px;bottom:12px;width:min(660px,calc(100vw - 332px));
+  background:var(--panel);border:1px solid var(--border);border-radius:6px;
+  backdrop-filter:blur(8px);display:flex;flex-direction:column;z-index:10}
+.term.hidden{display:none}
+.term-hdr{display:flex;align-items:center;justify-content:space-between;padding:5px 9px;border-bottom:1px solid var(--border);font-size:11px;gap:6px}
+.term-tools{display:flex;align-items:center;gap:4px;padding:4px 9px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.term-body{display:flex;flex-direction:column;gap:4px;padding:6px 9px}
+#spark{width:100%;height:54px;display:block;background:#090c11;border:1px solid #1b2230;border-radius:4px}
+#logbox{height:126px;overflow-y:auto;font-size:10.5px;line-height:1.38;color:#b8c4d6;white-space:pre;
+  font-variant-numeric:tabular-nums;user-select:text}
+#cmdIn{flex:1;min-width:130px;background:#0b0f17;color:var(--fg);border:1px solid var(--border);
+  border-radius:4px;padding:3px 6px;font:10.5px var(--mono);outline:none}
+#cmdIn:focus{border-color:var(--accent)}
+.l-init{color:#7aa2f7}.l-mode{color:#bb9af7}.l-isct{color:var(--coral)}
+.l-conv{color:var(--green)}.l-warn{color:var(--amber)}.l-load{color:var(--amber)}
+.pillbar{position:fixed;top:12px;right:12px;display:flex;gap:6px;z-index:11}
+.drop{position:fixed;inset:0;background:rgba(11,14,20,0.82);border:2px dashed var(--accent);
+  display:none;align-items:center;justify-content:center;font-size:18px;color:#fff;z-index:50;pointer-events:none}
+.drop.show{display:flex}
+.hint{font-size:10px;color:var(--muted);line-height:1.35}
+#filein{display:none}
+@media(max-width:760px){
+  .term{left:12px;right:12px;width:auto}
+  .hud{width:260px}
+}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="drop" id="drop">Drop .obj mesh (3D or 4D) to load into WASM solver</div>
+<input type="file" id="filein" accept=".obj">
+
+<div class="pillbar">
+  <button id="btnHud" title="Toggle HUD (U)">HUD [U]</button>
+  <button id="btnTerm" class="on" title="Toggle Logger (L)">LOG [L]</button>
+</div>
+
+<div class="hud" id="hud">
+  <div class="hdr">
+    <h1 id="hdrTitle">KLEIN-LAB</h1>
+    <span class="badge" id="simdBadge">WASM</span>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">Scene</div>
+    <div class="row" id="sceneBar">
+      <button id="scKlein" class="grow on">Klein Bottle</button>
+      <button id="scS4" class="grow">Exotic S⁴ (K₈₃)</button>
+    </div>
+  </div>
+
+  <div id="kleinPanel">
+  <div class="sec">
+    <div class="lbl">Surface Preset [1..5]</div>
+    <div class="row" id="presetBar">
+      <button data-p="0" class="on">Klein 4D</button>
+      <button data-p="1">Lawson τ₁,₂</button>
+      <button data-p="2">Klein 3D</button>
+      <button data-p="3">Möbius 2026</button>
+      <button data-p="4">Torus 3D</button>
+    </div>
+    <div class="row" style="margin-top:3px">
+      <button id="btnPlay" class="grow on">Pause [Space]</button>
+      <button id="btnStep">Step [S]</button>
+      <button id="btnReset" class="danger">Reset [R]</button>
+    </div>
+    <div class="srow"><span>Noise</span><input id="slNoise" type="range" min="0" max="0.35" step="0.01" value="0.14"><span class="val" id="vNoise">0.14</span></div>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">Solver Mode</div>
+    <div class="row" id="modeBar">
+      <button data-m="0" class="grow on">4D TPE</button>
+      <button data-m="1" class="grow">3D Sandbox</button>
+      <button data-m="2" class="grow">2026 Untangle</button>
+    </div>
+    <div class="srow"><span>TPE p</span><input id="slP" type="range" min="1.5" max="8.0" step="0.1" value="6.0"><span class="val" id="vP">6.0</span></div>
+    <div class="srow"><span>Willmore β</span><input id="slBeta" type="range" min="0" max="0.15" step="0.002" value="0.02"><span class="val" id="vBeta">0.020</span></div>
+    <div class="srow"><span>Gauss ε</span><input id="slEps" type="range" min="0.05" max="0.60" step="0.01" value="0.22"><span class="val" id="vEps">0.22</span></div>
+    <div class="srow"><span>Area W</span><input id="slArea" type="range" min="0" max="40" step="0.5" value="10"><span class="val" id="vArea">10.0</span></div>
+    <div class="srow"><span>dt max</span><input id="slDt" type="range" min="0.001" max="0.03" step="0.001" value="0.01"><span class="val" id="vDt">0.010</span></div>
+    <div class="srow"><span>Substeps</span><input id="slSub" type="range" min="1" max="6" step="1" value="1"><span class="val" id="vSub">1</span></div>
+  </div>
+
+  <div class="sec" id="sec4d">
+    <div class="lbl">4D Projection (R⁴ → R³)</div>
+    <div class="srow"><span>XW</span><input id="slXW" type="range" min="-3.14" max="3.14" step="0.02" value="0.35"><span class="val" id="vXW">0.35</span></div>
+    <div class="srow"><span>YW</span><input id="slYW" type="range" min="-3.14" max="3.14" step="0.02" value="0.20"><span class="val" id="vYW">0.20</span></div>
+    <div class="srow"><span>ZW</span><input id="slZW" type="range" min="-3.14" max="3.14" step="0.02" value="0.00"><span class="val" id="vZW">0.00</span></div>
+    <div class="srow"><span>Stereo W</span><input id="slSW" type="range" min="0" max="5.0" step="0.1" value="2.4"><span class="val" id="vSW">2.4</span></div>
+    <div class="row">
+      <button id="btnSpin4" class="grow">Auto 4D Spin</button>
+      <button id="btnOrtho">Ortho</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">View &amp; Mesh I/O</div>
+    <div class="row">
+      <button id="btnColor" class="grow">Color: W-Depth [C]</button>
+      <button id="btnWire">Wire [W]</button>
+      <button id="btnFacet">Facet [F]</button>
+    </div>
+    <div class="row">
+      <button id="btnLoadObj" class="grow">Load .obj</button>
+      <button id="btnExpObj" class="grow">Export .obj</button>
+      <button id="btnExpCsv" class="grow">Export .csv</button>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="lbl">Telemetry</div>
+    <div class="stats">
+      <div class="stat"><span>Step</span><span id="stStep">0</span></div>
+      <div class="stat"><span>V / F</span><span id="stVF">0/0</span></div>
+      <div class="stat"><span>E_tpe</span><span id="stTpe">0</span></div>
+      <div class="stat"><span>E_will</span><span id="stWill">0</span></div>
+      <div class="stat"><span>E_gauss</span><span id="stGauss">0</span></div>
+      <div class="stat"><span>E_mink</span><span id="stMink">0</span></div>
+      <div class="stat"><span>|∇E|</span><span id="stGrad">0</span></div>
+      <div class="stat"><span>Isect</span><span id="stIsect">0</span></div>
+      <div class="stat"><span>MinSep</span><span id="stSep">0</span></div>
+      <div class="stat"><span>Area</span><span id="stArea">0</span></div>
+    </div>
+    <div class="hint">LMB orbit · RMB pan · Wheel zoom · Drag .obj (3D/4D)</div>
+  </div>
+  </div>
+
+  <div id="s4Panel" style="display:none">
+    <div class="sec">
+      <div class="lbl">K₈₃ View Mode</div>
+      <div class="row" id="s4ViewBar">
+        <button data-s4v="0" class="grow on">Spectral 4D/5D</button>
+        <button data-s4v="1" class="grow">Tomograph</button>
+        <button data-s4v="2" class="grow">Vertex Link</button>
+      </div>
+      <div class="row" style="margin-top:3px">
+        <button id="btnS4Lap0" class="grow on">L = D - A</button>
+        <button id="btnS4Lap1" class="grow">L_norm</button>
+      </div>
+      <div class="row" style="margin-top:3px">
+        <button id="btnS4Dim4" class="grow on">4D (S³)</button>
+        <button id="btnS4Dim5" class="grow">5D (S⁴)</button>
+        <button id="btnS4Norm" class="on">Sphere Norm</button>
+      </div>
+      <div class="row" style="margin-top:3px">
+        <button id="btnS4Punc" class="grow danger">Puncture #97 (Exotic 4-ball)</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">Eigenmodes φ (1..82) &amp; Color</div>
+      <div class="row" style="gap:3px">
+        <input id="eig0" class="numin" type="number" min="1" max="82" value="1">
+        <input id="eig1" class="numin" type="number" min="1" max="82" value="2">
+        <input id="eig2" class="numin" type="number" min="1" max="82" value="3">
+        <input id="eig3" class="numin" type="number" min="1" max="82" value="4">
+        <input id="eig4" class="numin" type="number" min="1" max="82" value="5">
+        <button id="btnS4EigApply" class="xs">Set</button>
+      </div>
+      <div class="row" id="s4ColorBar" style="margin-top:4px">
+        <button data-s4c="0" class="grow on">Deg</button>
+        <button data-s4c="1" class="grow">Fiedler φ₁</button>
+        <button data-s4c="2" class="grow">∂Δ⁴ Puncture</button>
+      </div>
+    </div>
+
+    <div class="sec" id="s4SecSpec">
+      <div class="lbl">Spectral Graph Filter</div>
+      <div class="srow"><span>Edge Max</span><input id="slS4Edge" type="range" min="0.2" max="4.0" step="0.05" value="0.95"><span class="val" id="vS4Edge">0.95</span></div>
+    </div>
+
+    <div class="sec" id="s4SecTomo" style="display:none">
+      <div class="lbl">3D Tomograph (Marching Pentachora)</div>
+      <div class="srow"><span>Slice c</span><input id="slS4Slice" type="range" min="-1.00" max="1.00" step="0.01" value="0.00"><span class="val" id="vS4Slice">0.00</span></div>
+      <div class="row">
+        <button id="btnS4Scan" class="grow">Auto Scan</button>
+      </div>
+      <div class="note">Tomograph slices spectral embedding of K₈₃ (not 1.87M assembly seams).</div>
+    </div>
+
+    <div class="sec" id="s4SecLink" style="display:none">
+      <div class="lbl">Vertex Link Inspector (lk(v) ≅ S³)</div>
+      <div class="row">
+        <select id="selS4Link" class="selin"></select>
+      </div>
+      <div class="row" style="margin-top:3px">
+        <button id="btnS4Hub" class="grow">v=52 Hub (deg 71)</button>
+        <button id="btnS4Thin" class="grow">v=81 Thin (deg 19)</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">4D / 5D Rotation</div>
+      <div class="srow"><span>XW</span><input id="slS4XW" type="range" min="-3.14" max="3.14" step="0.02" value="0.30"><span class="val" id="vS4XW">0.30</span></div>
+      <div class="srow"><span>YW</span><input id="slS4YW" type="range" min="-3.14" max="3.14" step="0.02" value="0.20"><span class="val" id="vS4YW">0.20</span></div>
+      <div class="srow"><span>ZW</span><input id="slS4ZW" type="range" min="-3.14" max="3.14" step="0.02" value="0.00"><span class="val" id="vS4ZW">0.00</span></div>
+      <div class="srow" id="s4RowXV" style="display:none"><span>XV</span><input id="slS4XV" type="range" min="-3.14" max="3.14" step="0.02" value="0.00"><span class="val" id="vS4XV">0.00</span></div>
+      <div class="srow" id="s4RowWV" style="display:none"><span>WV</span><input id="slS4WV" type="range" min="-3.14" max="3.14" step="0.02" value="0.00"><span class="val" id="vS4WV">0.00</span></div>
+      <div class="row">
+        <button id="btnS4Spin" class="grow">Auto 4D/5D Spin</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">K₈₃ Telemetry</div>
+      <div class="stats">
+        <div class="stat"><span>Complex</span><span id="stS4Comp">S⁴ (χ=2)</span></div>
+        <div class="stat"><span>Δ⁴ Active</span><span id="stS4Nf4">3372</span></div>
+        <div class="stat"><span>Tomo Tris</span><span id="stS4Tomo">0</span></div>
+        <div class="stat"><span>Tomo ms</span><span id="stS4Tms">0.00</span></div>
+        <div class="stat"><span>Spec ms</span><span id="stS4Sms">0.00</span></div>
+        <div class="stat"><span>Link v</span><span id="stS4Lv">52</span></div>
+        <div class="stat"><span>lk f-vec</span><span id="stS4Lf">0,0,0,0</span></div>
+        <div class="stat"><span>χ(lk(v))</span><span id="stS4Lchi" class="ok">0</span></div>
+      </div>
+      <div class="note" id="stS4Ev">λ: 0.00, 18.09, 18.65, 23.17, 29.68</div>
+      <div class="hint">LMB orbit · Click vertex to inspect lk(v) · RMB pan · Wheel zoom</div>
+    </div>
+  </div>
+</div>
+
+<div class="term" id="term">
+  <div class="term-hdr">
+    <span id="termTitle">RING LOGGER [0/256]</span>
+    <span style="color:var(--muted)" id="sparkInfo">cyan=E  coral=isect</span>
+  </div>
+  <div class="term-tools">
+    <div class="row" id="tagFilterBar">
+      <button class="xs on" data-tag="0">ALL</button>
+      <button class="xs" data-tag="1">INIT</button>
+      <button class="xs" data-tag="2">MODE</button>
+      <button class="xs" data-tag="3">STEP</button>
+      <button class="xs" data-tag="4">ISCT</button>
+      <button class="xs" data-tag="5">CONV</button>
+      <button class="xs" data-tag="6">WARN</button>
+      <button class="xs" data-tag="7">LOAD</button>
+    </div>
+    <button class="xs on" id="btnAutoScroll" title="Toggle auto-scroll">Scroll</button>
+    <input id="cmdIn" type="text" placeholder="filter or :cmd (:help)">
+  </div>
+  <div class="term-body">
+    <canvas id="spark" width="600" height="54"></canvas>
+    <div id="logbox"></div>
+  </div>
+</div>
+
+<script>
+var Module = {
+  onRuntimeInitialized: function() {
+    bootKleinLab();
+  }
+};
+
+function bootKleinLab() {
+  const M = Module;
+  const U8 = () => M.HEAPU8;
+  const U16 = () => M.HEAPU16;
+  const U32 = () => M.HEAPU32;
+  const F32 = () => M.HEAPF32;
+
+  const EXPECTED_ABI = 0x00070000;
+  const pAbi = M._klein_abi_info() >>> 2;
+  const abiArr = U32();
+  const abiVer = abiArr[pAbi + 0];
+  if (abiVer !== EXPECTED_ABI) {
+    document.body.innerHTML = '<div style="padding:24px;color:#ff5548">ABI mismatch: got 0x' +
+      abiVer.toString(16) + ', expected 0x' + EXPECTED_ABI.toString(16) + '</div>';
+    return;
+  }
+
+  const LOG_STRIDE = abiArr[pAbi + 2] >>> 2;
+  const KLOG_CAP   = abiArr[pAbi + 3];
+  const KLOG_MASK  = KLOG_CAP - 1;
+  const KMAX_V     = abiArr[pAbi + 4];
+  const KMAX_F     = abiArr[pAbi + 5];
+
+  const O_MODE       = abiArr[pAbi + 6] >>> 2;
+  const O_PRESET     = abiArr[pAbi + 7] >>> 2;
+  const O_STEP       = abiArr[pAbi + 8] >>> 2;
+  const O_NV         = abiArr[pAbi + 9] >>> 2;
+  const O_NF         = abiArr[pAbi + 10] >>> 2;
+  const O_ISECT      = abiArr[pAbi + 11] >>> 2;
+  const O_IS4D       = abiArr[pAbi + 12] >>> 2;
+  const O_LOG_HEAD   = abiArr[pAbi + 13] >>> 2;
+  const O_LOG_SEQ    = abiArr[pAbi + 14] >>> 2;
+  const O_SIMD       = abiArr[pAbi + 15] >>> 2;
+  const O_TPE_P      = abiArr[pAbi + 16] >>> 2;
+  const O_WILL_BETA  = abiArr[pAbi + 17] >>> 2;
+  const O_GAUSS_EPS  = abiArr[pAbi + 18] >>> 2;
+  const O_AREA_W     = abiArr[pAbi + 19] >>> 2;
+  const O_DT_MAX     = abiArr[pAbi + 20] >>> 2;
+  const O_TOTAL_AREA = abiArr[pAbi + 21] >>> 2;
+  const O_E_TPE      = abiArr[pAbi + 22] >>> 2;
+  const O_E_WILL     = abiArr[pAbi + 23] >>> 2;
+  const O_E_GAUSS    = abiArr[pAbi + 24] >>> 2;
+  const O_E_MINK     = abiArr[pAbi + 25] >>> 2;
+  const O_GNORM      = abiArr[pAbi + 26] >>> 2;
+  const O_MIN_SEP    = abiArr[pAbi + 27] >>> 2;
+
+  const L_SEQ        = abiArr[pAbi + 28] >>> 2;
+  const L_STEP       = abiArr[pAbi + 29] >>> 2;
+  const L_TAG_MODE   = abiArr[pAbi + 30] >>> 2;
+  const L_ISECT      = abiArr[pAbi + 31] >>> 2;
+  const L_E_TPE      = abiArr[pAbi + 32] >>> 2;
+  const L_E_WILL     = abiArr[pAbi + 33] >>> 2;
+  const L_E_GAUSS    = abiArr[pAbi + 34] >>> 2;
+  const L_E_MINK     = abiArr[pAbi + 35] >>> 2;
+  const L_GNORM      = abiArr[pAbi + 36] >>> 2;
+  const L_DT         = abiArr[pAbi + 37] >>> 2;
+  const L_MS         = abiArr[pAbi + 38] >>> 2;
+  const L_MIN_SEP    = abiArr[pAbi + 39] >>> 2;
+  const L_AREA_ERR   = abiArr[pAbi + 40] >>> 2;
+  const L_TOTAL_AREA = abiArr[pAbi + 41] >>> 2;
+  const L_NV         = abiArr[pAbi + 42] >>> 2;
+  const L_NF         = abiArr[pAbi + 43] >>> 2;
+
+  const s4AbiPtr = M._s4_abi_info() >>> 2;
+  const sa = U32().subarray(s4AbiPtr, s4AbiPtr + 24);
+  const S4_NV = sa[3];
+  const S4_NF4 = sa[4];
+  const S4_MAX_EDGES = sa[5];
+  const OS4_LAP = sa[6] >>> 2;
+  const OS4_DIM = sa[7] >>> 2;
+  const OS4_NORM = sa[8] >>> 2;
+  const OS4_PUNC = sa[9] >>> 2;
+  const OS4_CMODE = sa[10] >>> 2;
+  const OS4_LINKV = sa[11] >>> 2;
+  const OS4_NEDGES = sa[12] >>> 2;
+  const OS4_ACTNF4 = sa[13] >>> 2;
+  const OS4_TOMON = sa[14] >>> 2;
+  const OS4_LINKN = sa[15] >>> 2;
+  const OS4_PUNCN = sa[16] >>> 2;
+  const OS4_CHI = sa[17] >>> 2;
+  const OS4_LCHI = sa[18] >>> 2;
+  const OS4_EIG = sa[19] >>> 2;
+  const OS4_LF = sa[20] >>> 2;
+  const OS4_SLICE = sa[21] >>> 2;
+  const OS4_SPECMS = sa[22] >>> 2;
+  const OS4_TOMOMS = sa[23] >>> 2;
+
+  M._s4_init();
+  const pS4State = M._s4_state_ptr() >>> 2;
+  const pS4Pos3 = M._s4_pos3_ptr() >>> 2;
+  const pS4VAttr = M._s4_vattr_ptr() >>> 2;
+  const pS4Edges = M._s4_edges_ptr() >>> 1;
+  const pS4Deg = M._s4_deg_ptr() >>> 0;
+  const pS4IsPunc = M._s4_is_punc_ptr() >>> 0;
+  const pS4EvF32 = M._s4_eigvals_f32_ptr() >>> 2;
+  const pS4TomoPos = M._s4_tomo_pos_ptr() >>> 2;
+  const pS4TomoNrm = M._s4_tomo_nrm_ptr() >>> 2;
+  const pS4TomoAttr = M._s4_tomo_attr_ptr() >>> 2;
+  const pS4TomoPunc = M._s4_tomo_punc_ptr() >>> 2;
+  const pS4LinkPos = M._s4_link_pos_ptr() >>> 2;
+  const pS4LinkNrm = M._s4_link_nrm_ptr() >>> 2;
+  const pS4LinkAttr = M._s4_link_attr_ptr() >>> 2;
+  const pS4LinkPunc = M._s4_link_punc_ptr() >>> 2;
+  const pS4PuncPos = M._s4_punc_pos_ptr() >>> 2;
+  const pS4PuncNrm = M._s4_punc_nrm_ptr() >>> 2;
+
+  const pState = M._klein_ptr_state() >>> 2;
+  const pPos4  = M._klein_ptr_pos4() >>> 2;
+  const pPos3  = M._klein_ptr_pos3() >>> 2;
+  const pNorm3 = M._klein_ptr_norm3() >>> 2;
+  const pGrad4 = M._klein_ptr_grad4() >>> 2;
+  const pTri   = M._klein_ptr_tri() >>> 2;
+  const pFlags = M._klein_ptr_tri_flags() >>> 2;
+  const pLog   = M._klein_ptr_log() >>> 2;
+
+  const TAGS = ['---', 'INIT', 'MODE', 'STEP', 'ISCT', 'CONV', 'WARN', 'LOAD'];
+  const MODES = ['4D', '3D', '26'];
+  const COLOR_NAMES = ['W-Depth', 'Normal', '|∇E|'];
+
+  const canvas = document.getElementById('gl');
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, depth: true });
+  if (!gl) {
+    document.body.innerHTML = '<div style="padding:24px;color:#ff5548">WebGL2 not available</div>';
+    return;
+  }
+
+  const vsSrc = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNorm;
+layout(location=2) in vec4 aPos4;
+layout(location=3) in vec4 aGrad4;
+uniform mat4 uMVP;
+out vec3 vWPos;
+out vec3 vNorm;
+out float vW;
+out float vGrad;
+void main() {
+  vWPos = aPos;
+  vNorm = aNorm;
+  vW = aPos4.w;
+  vGrad = length(aGrad4);
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+  const fsSrc = `#version 300 es
+precision highp float;
+in vec3 vWPos;
+in vec3 vNorm;
+in float vW;
+in float vGrad;
+uniform vec3 uCam;
+uniform int uColorMode;
+uniform int uFacet;
+uniform int uIs4D;
+uniform int uHighlight;
+uniform float uTime;
+out vec4 fragColor;
+
+vec3 wPalette(float w) {
+  float t = clamp(w * 0.42 + 0.5, 0.0, 1.0);
+  vec3 c0 = vec3(0.24, 0.30, 0.72);
+  vec3 c1 = vec3(0.18, 0.68, 0.70);
+  vec3 c2 = vec3(0.92, 0.68, 0.34);
+  return t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, (t - 0.5) * 2.0);
+}
+
+vec3 heatPalette(float g) {
+  float t = clamp(log(1.0 + g * 1.8) * 0.38, 0.0, 1.0);
+  vec3 c0 = vec3(0.13, 0.17, 0.32);
+  vec3 c1 = vec3(0.75, 0.22, 0.42);
+  vec3 c2 = vec3(0.99, 0.85, 0.36);
+  return t < 0.5 ? mix(c0, c1, t * 2.0) : mix(c1, c2, (t - 0.5) * 2.0);
+}
+
+void main() {
+  vec3 cr = cross(dFdx(vWPos), dFdy(vWPos));
+  float cl = length(cr);
+  vec3 faceN = cl > 1e-6 ? (cr / cl) : vec3(0.0, 1.0, 0.0);
+  float nl = length(vNorm);
+  vec3 N = (uFacet == 1 || nl < 0.08) ? faceN : (vNorm / nl);
+  if (!gl_FrontFacing) N = -N;
+  vec3 V = normalize(uCam - vWPos);
+  vec3 L1 = normalize(vec3(0.6, 0.85, 0.55));
+  vec3 L2 = normalize(vec3(-0.7, -0.35, -0.5));
+  float d1 = max(dot(N, L1), 0.0);
+  float d2 = max(dot(N, L2), 0.0);
+  vec3 H = normalize(L1 + V);
+  float spec = pow(max(dot(N, H), 0.0), 42.0) * 0.28;
+  float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0) * 0.24;
+
+  vec3 base;
+  if (uColorMode == 0) {
+    if (uIs4D == 1) {
+      base = wPalette(vW);
+      if (!gl_FrontFacing) base = mix(base, vec3(0.45, 0.34, 0.66), 0.22);
+    } else {
+      base = gl_FrontFacing ? vec3(0.42, 0.60, 0.82) : vec3(0.46, 0.42, 0.72);
+    }
+  } else if (uColorMode == 1) {
+    base = N * 0.45 + 0.52;
+  } else {
+    base = heatPalette(vGrad);
+  }
+
+  vec3 col = base * (0.24 + 0.68 * d1 + 0.22 * d2) + vec3(spec) + vec3(0.55, 0.78, 0.95) * fres;
+
+  if (uHighlight == 1) {
+    float pulse = 0.78 + 0.22 * sin(uTime * 6.0);
+    vec3 coral = vec3(1.0, 0.29, 0.24) * (0.45 + 0.55 * d1) * pulse;
+    col = mix(col, coral, 0.84);
+  }
+
+  col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+  fragColor = vec4(col, 1.0);
+}`;
+
+  const vsWireSrc = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+uniform mat4 uMVP;
+void main() {
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+  const S4_VS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in vec3 aNrm;
+layout(location=2) in float aAttr;
+layout(location=3) in float aPunc;
+uniform mat4 uMVP;
+out vec3 vPos;
+out vec3 vNrm;
+out float vAttr;
+out float vPunc;
+void main() {
+  vPos = aPos;
+  vNrm = aNrm;
+  vAttr = aAttr;
+  vPunc = aPunc;
+  gl_Position = uMVP * vec4(aPos, 1.0);
+}`;
+
+  const S4_FS = `#version 300 es
+precision highp float;
+in vec3 vPos;
+in vec3 vNrm;
+in float vAttr;
+in float vPunc;
+uniform vec3 uCam;
+uniform int uForcePunc;
+uniform float uAlpha;
+out vec4 oCol;
+vec3 pal(float t) {
+  vec3 a = vec3(0.14, 0.34, 0.56);
+  vec3 b = vec3(0.32, 0.78, 0.74);
+  vec3 c = vec3(0.95, 0.72, 0.30);
+  return (t < 0.5) ? mix(a, b, t * 2.0) : mix(b, c, (t - 0.5) * 2.0);
+}
+void main() {
+  vec3 N = normalize(vNrm);
+  vec3 V = normalize(uCam - vPos);
+  if (dot(N, V) < 0.0) N = -N;
+  vec3 L1 = normalize(vec3(0.55, 0.85, 0.65));
+  vec3 L2 = normalize(vec3(-0.7, -0.35, -0.5));
+  float diff = max(dot(N, L1), 0.0) * 0.76 + max(dot(N, L2), 0.0) * 0.28 + 0.22;
+  float spec = pow(max(dot(reflect(-L1, N), V), 0.0), 28.0) * 0.25;
+  vec3 base = (uForcePunc == 1 || vPunc > 0.5) ? vec3(1.0, 0.34, 0.28) : pal(clamp(vAttr, 0.0, 1.0));
+  oCol = vec4(base * diff + vec3(spec), uAlpha);
+}`;
+
+  const S4_LVS = `#version 300 es
+precision highp float;
+layout(location=0) in vec3 aPos;
+layout(location=1) in float aAttr;
+layout(location=2) in float aPunc;
+uniform mat4 uMVP;
+uniform float uPtSize;
+out float vAttr;
+out float vPunc;
+void main() {
+  vAttr = aAttr;
+  vPunc = aPunc;
+  gl_Position = uMVP * vec4(aPos, 1.0);
+  gl_PointSize = uPtSize * (aPunc > 0.5 ? 1.55 : 1.0);
+}`;
+
+  const S4_LFS = `#version 300 es
+precision highp float;
+in float vAttr;
+in float vPunc;
+uniform int uIsPts;
+uniform float uAlpha;
+out vec4 oCol;
+vec3 pal(float t) {
+  vec3 a = vec3(0.18, 0.45, 0.70);
+  vec3 b = vec3(0.32, 0.82, 0.76);
+  vec3 c = vec3(0.96, 0.74, 0.32);
+  return (t < 0.5) ? mix(a, b, t * 2.0) : mix(b, c, (t - 0.5) * 2.0);
+}
+void main() {
+  if (uIsPts == 1) {
+    vec2 q = gl_PointCoord * 2.0 - 1.0;
+    if (dot(q, q) > 1.0) discard;
+  }
+  vec3 col = (vPunc > 0.5) ? vec3(1.0, 0.36, 0.28) : pal(clamp(vAttr, 0.0, 1.0));
+  oCol = vec4(col, uAlpha);
+}`;
+
+  const fsWireSrc = `#version 300 es
+precision highp float;
+out vec4 fragColor;
+void main() {
+  fragColor = vec4(0.05, 0.08, 0.13, 0.68);
+}`;
+
+  let prog, uMVP, uCam, uColorMode, uFacet, uIs4D, uHighlight, uTime;
+  let s4Prog, uS4MVP, uS4Cam, uS4ForcePunc, uS4Alpha;
+  let s4LProg, uS4LMVP, uS4LPtSize, uS4LIsPts, uS4LAlpha;
+  let s4TriVao, s4TriPosVbo, s4TriNrmVbo, s4TriAttrVbo, s4TriPuncVbo;
+  let s4PtVao, s4PtPosVbo, s4PtAttrVbo, s4PtPuncVbo, s4EdgeEbo;
+  const s4EdgeIdxScratch = new Uint16Array(S4_MAX_EDGES * 2);
+  const s4PtPuncScratch = new Float32Array(S4_NV);
+  let wireProg, uWireMVP;
+  let vboPos3, vboNorm3, vboPos4, vboGrad4, eboTri, eboIsect, eboWire;
+  let vao, isectVao, wireVao;
+  let glLost = false;
+
+  const isectIdxScratch = new Uint32Array(KMAX_F * 3);
+  let isectIdxCount = 0;
+  const wireIdxScratch = new Uint32Array(KMAX_F * 6);
+  let wireEdgeCount = 0;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  function linkProgram(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    return p;
+  }
+
+  function bindMeshAttribs(targetVao, targetEbo, eboBytes) {
+    gl.bindVertexArray(targetVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos3);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm3);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos4);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboGrad4);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, targetEbo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, eboBytes, gl.DYNAMIC_DRAW);
+    gl.bindVertexArray(null);
+  }
+
+  function initGLResources() {
+    prog = linkProgram(vsSrc, fsSrc);
+    uMVP = gl.getUniformLocation(prog, 'uMVP');
+    uCam = gl.getUniformLocation(prog, 'uCam');
+    uColorMode = gl.getUniformLocation(prog, 'uColorMode');
+    uFacet = gl.getUniformLocation(prog, 'uFacet');
+    uIs4D = gl.getUniformLocation(prog, 'uIs4D');
+    uHighlight = gl.getUniformLocation(prog, 'uHighlight');
+    uTime = gl.getUniformLocation(prog, 'uTime');
+
+    wireProg = linkProgram(vsWireSrc, fsWireSrc);
+    uWireMVP = gl.getUniformLocation(wireProg, 'uMVP');
+
+    vboPos3 = gl.createBuffer();
+    vboNorm3 = gl.createBuffer();
+    vboPos4 = gl.createBuffer();
+    vboGrad4 = gl.createBuffer();
+    eboTri = gl.createBuffer();
+    eboIsect = gl.createBuffer();
+    eboWire = gl.createBuffer();
+
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos3);
+    gl.bufferData(gl.ARRAY_BUFFER, KMAX_V * 3 * 4, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm3);
+    gl.bufferData(gl.ARRAY_BUFFER, KMAX_V * 3 * 4, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos4);
+    gl.bufferData(gl.ARRAY_BUFFER, KMAX_V * 4 * 4, gl.DYNAMIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboGrad4);
+    gl.bufferData(gl.ARRAY_BUFFER, KMAX_V * 4 * 4, gl.DYNAMIC_DRAW);
+
+    vao = gl.createVertexArray();
+    bindMeshAttribs(vao, eboTri, KMAX_F * 3 * 4);
+
+    isectVao = gl.createVertexArray();
+    bindMeshAttribs(isectVao, eboIsect, KMAX_F * 3 * 4);
+
+    wireVao = gl.createVertexArray();
+    gl.bindVertexArray(wireVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vboPos3);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboWire);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, wireIdxScratch.byteLength, gl.DYNAMIC_DRAW);
+    gl.bindVertexArray(null);
+
+    s4Prog = linkProgram(S4_VS, S4_FS);
+    uS4MVP = gl.getUniformLocation(s4Prog, 'uMVP');
+    uS4Cam = gl.getUniformLocation(s4Prog, 'uCam');
+    uS4ForcePunc = gl.getUniformLocation(s4Prog, 'uForcePunc');
+    uS4Alpha = gl.getUniformLocation(s4Prog, 'uAlpha');
+
+    s4LProg = linkProgram(S4_LVS, S4_LFS);
+    uS4LMVP = gl.getUniformLocation(s4LProg, 'uMVP');
+    uS4LPtSize = gl.getUniformLocation(s4LProg, 'uPtSize');
+    uS4LIsPts = gl.getUniformLocation(s4LProg, 'uIsPts');
+    uS4LAlpha = gl.getUniformLocation(s4LProg, 'uAlpha');
+
+    s4TriPosVbo = gl.createBuffer();
+    s4TriNrmVbo = gl.createBuffer();
+    s4TriAttrVbo = gl.createBuffer();
+    s4TriPuncVbo = gl.createBuffer();
+    s4TriVao = gl.createVertexArray();
+    gl.bindVertexArray(s4TriVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPosVbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4TriNrmVbo);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4TriAttrVbo);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPuncVbo);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+    gl.bindVertexArray(null);
+
+    s4PtPosVbo = gl.createBuffer();
+    s4PtAttrVbo = gl.createBuffer();
+    s4PtPuncVbo = gl.createBuffer();
+    s4EdgeEbo = gl.createBuffer();
+    s4PtVao = gl.createVertexArray();
+    gl.bindVertexArray(s4PtVao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4PtPosVbo);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4PtAttrVbo);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, s4PtPuncVbo);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s4EdgeEbo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, s4EdgeIdxScratch.byteLength, gl.DYNAMIC_DRAW);
+    gl.bindVertexArray(null);
+  }
+
+  initGLResources();
+
+  const mProj = new Float32Array(16);
+  const mView = new Float32Array(16);
+  const mMVP  = new Float32Array(16);
+
+  const cam = { yaw: 0.65, pitch: 0.38, dist: 5.4, tx: 0, ty: 0, tz: 0 };
+  const rot4 = { xw: 0.35, yw: 0.20, zw: 0.0, sw: 2.4, spin: false };
+  let playing = true;
+  let substeps = 1;
+  let colorMode = 0;
+  let wireOn = 0;
+  let facetOn = 0;
+  let curPreset = 0;
+  let lastLogSeq = 0;
+  let vboDirty = true;
+  let topoDirty = true;
+  let dragMode = 0;
+  let lx = 0, ly = 0;
+  let tagFilter = 0;
+  let textFilter = '';
+  let autoScroll = true;
+  let activeScene = 'klein';
+  let s4View = 0;
+  let s4EdgeMax = 0.95;
+  let s4ScanOn = false;
+  let s4ScanDir = 1;
+  let s4Spin = false;
+  const s4Rot = { xw: 0.30, yw: 0.20, zw: 0.0, xv: 0.0, wv: 0.0 };
+  let s4Dirty = true;
+  let s4EdgeCount = 0;
+  let downX = 0, downY = 0;
+
+  const $ = (id) => document.getElementById(id);
+
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    glLost = true;
+    $('drop').textContent = 'WebGL2 context lost — waiting to restore';
+    $('drop').classList.add('show');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    initGLResources();
+    glLost = false;
+    topoDirty = true;
+    vboDirty = true;
+    s4Dirty = true;
+    $('drop').textContent = 'Drop .obj mesh (3D or 4D) to load into WASM solver';
+    $('drop').classList.remove('show');
+  });
+
+  const LOG_ROWS = 48;
+  const logBox = $('logbox');
+  const logPool = new Array(LOG_ROWS);
+  for (let i = 0; i < LOG_ROWS; i++) {
+    const d = document.createElement('div');
+    d.style.display = 'none';
+    logBox.appendChild(d);
+    logPool[i] = d;
+  }
+
+  logBox.addEventListener('scroll', () => {
+    const nearBottom = (logBox.scrollHeight - logBox.scrollTop - logBox.clientHeight) < 16;
+    if (!nearBottom && autoScroll) {
+      autoScroll = false;
+      $('btnAutoScroll').classList.remove('on');
+      $('btnAutoScroll').textContent = 'Pinned';
+    }
+  });
+
+  const sparkE = new Float32Array(KLOG_CAP);
+  const sparkIs = new Uint32Array(KLOG_CAP);
+
+  function readState() {
+    const u = U32(), f = F32();
+    return {
+      mode: u[pState + O_MODE],
+      preset: u[pState + O_PRESET],
+      step: u[pState + O_STEP],
+      n_v: u[pState + O_NV],
+      n_f: u[pState + O_NF],
+      isect: u[pState + O_ISECT],
+      is4d: u[pState + O_IS4D],
+      log_head: u[pState + O_LOG_HEAD],
+      log_seq: u[pState + O_LOG_SEQ],
+      simd: u[pState + O_SIMD],
+      tpe_p: f[pState + O_TPE_P],
+      will_beta: f[pState + O_WILL_BETA],
+      gauss_eps: f[pState + O_GAUSS_EPS],
+      area_w: f[pState + O_AREA_W],
+      dt_max: f[pState + O_DT_MAX],
+      total_area: f[pState + O_TOTAL_AREA],
+      e_tpe: f[pState + O_E_TPE],
+      e_will: f[pState + O_E_WILL],
+      e_gauss: f[pState + O_E_GAUSS],
+      e_mink: f[pState + O_E_MINK],
+      gnorm: f[pState + O_GNORM],
+      min_sep: f[pState + O_MIN_SEP]
+    };
+  }
+
+  function syncSlidersFromState() {
+    const s = readState();
+    $('slP').value = s.tpe_p.toFixed(1);
+    $('vP').textContent = s.tpe_p.toFixed(1);
+    $('slBeta').value = s.will_beta.toFixed(3);
+    $('vBeta').textContent = s.will_beta.toFixed(3);
+    $('slEps').value = s.gauss_eps.toFixed(2);
+    $('vEps').textContent = s.gauss_eps.toFixed(2);
+    $('slArea').value = s.area_w.toFixed(1);
+    $('vArea').textContent = s.area_w.toFixed(1);
+    $('slDt').value = s.dt_max.toFixed(3);
+    $('vDt').textContent = s.dt_max.toFixed(3);
+    $('sec4d').style.display = s.is4d ? 'flex' : 'none';
+    document.querySelectorAll('#modeBar button').forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.m) === s.mode);
+    });
+    document.querySelectorAll('#presetBar button').forEach(b => {
+      b.classList.toggle('on', Number(b.dataset.p) === curPreset);
+    });
+    const badge = $('simdBadge');
+    badge.textContent = s.simd ? 'WASM SIMD128' : 'WASM SCALAR';
+    badge.classList.toggle('warn', !s.simd);
+  }
+
+  function pushParams() {
+    const p = parseFloat($('slP').value);
+    const b = parseFloat($('slBeta').value);
+    const e = parseFloat($('slEps').value);
+    const a = parseFloat($('slArea').value);
+    const d = parseFloat($('slDt').value);
+    $('vP').textContent = p.toFixed(1);
+    $('vBeta').textContent = b.toFixed(3);
+    $('vEps').textContent = e.toFixed(2);
+    $('vArea').textContent = a.toFixed(1);
+    $('vDt').textContent = d.toFixed(3);
+    M._klein_set_params(p, b, e, a, d);
+  }
+
+  const DEF_NOISE = [0.12, 0.08, 0.00, 0.00, 0.14];
+  function initPreset(preset, keepNoise) {
+    curPreset = preset;
+    if (!keepNoise && preset >= 0 && preset < DEF_NOISE.length) {
+      $('slNoise').value = DEF_NOISE[preset].toFixed(2);
+      $('vNoise').textContent = DEF_NOISE[preset].toFixed(2);
+    }
+    const noise = parseFloat($('slNoise').value);
+    M._klein_init(preset, 32, 16, noise);
+    M._klein_project_4d(rot4.xw, rot4.yw, rot4.zw, rot4.sw);
+    topoDirty = true;
+    vboDirty = true;
+    syncSlidersFromState();
+    refreshLog(true);
+  }
+
+  function uploadTopology(nf) {
+    const u = U32();
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboTri);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, u.subarray(pTri, pTri + nf * 3));
+
+    const seen = new Set();
+    let w = 0;
+    for (let f = 0; f < nf; f++) {
+      const a = u[pTri + f * 3 + 0];
+      const b = u[pTri + f * 3 + 1];
+      const c = u[pTri + f * 3 + 2];
+      const pairs = [a, b, b, c, c, a];
+      for (let e = 0; e < 6; e += 2) {
+        const uu = pairs[e], vv = pairs[e + 1];
+        const lo = uu < vv ? uu : vv;
+        const hi = uu < vv ? vv : uu;
+        const key = lo * 65536 + hi;
+        if (!seen.has(key)) {
+          seen.add(key);
+          wireIdxScratch[w++] = lo;
+          wireIdxScratch[w++] = hi;
+        }
+      }
+    }
+    wireEdgeCount = w;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboWire);
+    gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, wireIdxScratch.subarray(0, w));
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+    topoDirty = false;
+  }
+
+  function uploadBuffersZeroCopy() {
+    const u = U32(), f = F32();
+    const nv = u[pState + O_NV];
+    const nf = u[pState + O_NF];
+    const isect = u[pState + O_ISECT];
+    gl.bindVertexArray(null);
+    if (topoDirty && nf > 0) uploadTopology(nf);
+
+    if (nv > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboPos3);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.subarray(pPos3, pPos3 + nv * 3));
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboNorm3);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.subarray(pNorm3, pNorm3 + nv * 3));
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboPos4);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.subarray(pPos4, pPos4 + nv * 4));
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, vboGrad4);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, f.subarray(pGrad4, pGrad4 + nv * 4));
+    }
+
+    if (isect > 0 && nf > 0) {
+      let o = 0;
+      for (let fi = 0; fi < nf; fi++) {
+        if (u[pFlags + fi]) {
+          const tb = pTri + fi * 3;
+          isectIdxScratch[o++] = u[tb + 0];
+          isectIdxScratch[o++] = u[tb + 1];
+          isectIdxScratch[o++] = u[tb + 2];
+        }
+      }
+      isectIdxCount = o;
+      if (o > 0) {
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, eboIsect);
+        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, isectIdxScratch.subarray(0, o));
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+      }
+    } else {
+      isectIdxCount = 0;
+    }
+
+    vboDirty = false;
+  }
+
+  function mat4Mul(out, a, b) {
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        out[c * 4 + r] =
+          a[0 * 4 + r] * b[c * 4 + 0] +
+          a[1 * 4 + r] * b[c * 4 + 1] +
+          a[2 * 4 + r] * b[c * 4 + 2] +
+          a[3 * 4 + r] * b[c * 4 + 3];
+      }
+    }
+  }
+
+  function mat4Persp(m, fov, aspect, near, far) {
+    const f = 1.0 / Math.tan(fov * 0.5);
+    const nf = 1.0 / (near - far);
+    m.fill(0);
+    m[0] = f / aspect;
+    m[5] = f;
+    m[10] = (far + near) * nf;
+    m[11] = -1;
+    m[14] = 2 * far * near * nf;
+  }
+
+  function mat4LookAt(m, ex, ey, ez, cx, cy, cz) {
+    let zx = ex - cx, zy = ey - cy, zz = ez - cz;
+    let zl = Math.hypot(zx, zy, zz) || 1;
+    zx /= zl; zy /= zl; zz /= zl;
+    let xx = zz, xy = 0, xz = -zx;
+    let xl = Math.hypot(xx, xy, xz);
+    if (xl < 1e-5) { xx = 1; xy = 0; xz = 0; xl = 1; }
+    xx /= xl; xy /= xl; xz /= xl;
+    const yx = zy * xz - zz * xy;
+    const yy = zz * xx - zx * xz;
+    const yz = zx * xy - zy * xx;
+    m[0] = xx; m[1] = yx; m[2] = zx; m[3] = 0;
+    m[4] = xy; m[5] = yy; m[6] = zy; m[7] = 0;
+    m[8] = xz; m[9] = yz; m[10] = zz; m[11] = 0;
+    m[12] = -(xx * ex + xy * ey + xz * ez);
+    m[13] = -(yx * ex + yy * ey + yz * ez);
+    m[14] = -(zx * ex + zy * ey + zz * ez);
+    m[15] = 1;
+  }
+
+  const spark = $('spark');
+  const sctx = spark.getContext('2d');
+
+  function drawSparkline(start, count) {
+    const u = U32(), f = F32();
+    const w = spark.width, h = spark.height;
+    sctx.fillStyle = '#090c11';
+    sctx.fillRect(0, 0, w, h);
+
+    let n = 0;
+    let eMin = Infinity, eMax = -Infinity, lMin = Infinity, lMax = -Infinity, iMax = 1;
+    for (let i = 0; i < count; i++) {
+      const idx = (start + i) & KLOG_MASK;
+      const b = pLog + idx * LOG_STRIDE;
+      const w2 = u[b + L_TAG_MODE];
+      const tag = w2 & 0xffff;
+      if (tag !== 3 && tag !== 4 && tag !== 5) continue;
+      const mode = (w2 >>> 16) & 0xffff;
+      const v = mode === 2 ? (f[b + L_E_GAUSS] + f[b + L_E_MINK]) : f[b + L_E_TPE];
+      const lv = Math.log10(1.0 + Math.max(v, 0.0));
+      const isc = u[b + L_ISECT];
+      if (v < eMin) eMin = v;
+      if (v > eMax) eMax = v;
+      if (lv < lMin) lMin = lv;
+      if (lv > lMax) lMax = lv;
+      if (isc > iMax) iMax = isc;
+      sparkE[n] = lv;
+      sparkIs[n] = isc;
+      n++;
+    }
+    if (n < 2) return;
+
+    const span = Math.max(lMax - lMin, 1e-4);
+    sctx.strokeStyle = '#1b2434';
+    sctx.lineWidth = 1;
+    sctx.beginPath();
+    sctx.moveTo(0, h * 0.5);
+    sctx.lineTo(w, h * 0.5);
+    sctx.stroke();
+
+    sctx.strokeStyle = '#ff5548';
+    sctx.lineWidth = 1.25;
+    sctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * (w - 8) + 4;
+      const y = h - 5 - (sparkIs[i] / iMax) * (h - 10);
+      if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    sctx.strokeStyle = '#4fd1c5';
+    sctx.lineWidth = 1.6;
+    sctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const x = (i / (n - 1)) * (w - 8) + 4;
+      const y = h - 5 - ((sparkE[i] - lMin) / span) * (h - 10);
+      if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+    }
+    sctx.stroke();
+
+    $('sparkInfo').textContent = 'logE [' + eMin.toFixed(1) + '..' + eMax.toFixed(1) + '] is=' + iMax;
+  }
+
+  function refreshLog(force) {
+    const u = U32(), f = F32();
+    const seq = u[pState + O_LOG_SEQ];
+    if (!force && seq === lastLogSeq) return;
+    lastLogSeq = seq;
+    const head = u[pState + O_LOG_HEAD];
+    const count = Math.min(seq, KLOG_CAP);
+    const start = (head - count + KLOG_CAP) & KLOG_MASK;
+
+    $('termTitle').textContent = 'RING LOGGER [' + count + '/' + KLOG_CAP + '  seq=' + seq + ']';
+
+    const matched = [];
+    const needle = textFilter.toLowerCase();
+    for (let i = 0; i < count; i++) {
+      const idx = (start + i) & KLOG_MASK;
+      const b = pLog + idx * LOG_STRIDE;
+      const w2 = u[b + L_TAG_MODE];
+      const tag = w2 & 0xffff;
+      if (tagFilter !== 0 && tag !== tagFilter) continue;
+      const mode = (w2 >>> 16) & 0xffff;
+      const eseq = u[b + L_SEQ];
+      const estep = u[b + L_STEP];
+      const isect = u[b + L_ISECT];
+      const line = '#' + String(eseq).padStart(4, '0') +
+        ' ' + (TAGS[tag] || 'UNK').padEnd(4, ' ') + ' ' + (MODES[mode] || '??') +
+        ' s=' + String(estep).padStart(3, ' ') +
+        ' t=' + f[b + L_E_TPE].toFixed(1).padStart(5, ' ') +
+        ' w=' + f[b + L_E_WILL].toFixed(1).padStart(5, ' ') +
+        ' g=' + f[b + L_E_GAUSS].toFixed(1).padStart(4, ' ') +
+        ' m=' + f[b + L_E_MINK].toFixed(2).padStart(5, ' ') +
+        ' |g|=' + f[b + L_GNORM].toFixed(1).padStart(5, ' ') +
+        ' is=' + String(isect).padStart(3, ' ') +
+        ' ' + f[b + L_MS].toFixed(1).padStart(4, ' ') + 'ms';
+      if (needle && !line.toLowerCase().includes(needle)) continue;
+      let cls = '';
+      if (tag === 1) cls = 'l-init';
+      else if (tag === 2) cls = 'l-mode';
+      else if (tag === 4) cls = 'l-isct';
+      else if (tag === 5) cls = 'l-conv';
+      else if (tag === 6) cls = 'l-warn';
+      else if (tag === 7) cls = 'l-load';
+      else if (isect > 0) cls = 'l-isct';
+      matched.push({ line, cls });
+    }
+
+    const show = Math.min(matched.length, LOG_ROWS);
+    const off = matched.length - show;
+    for (let i = 0; i < LOG_ROWS; i++) {
+      const row = logPool[i];
+      if (i >= show) {
+        row.style.display = 'none';
+        continue;
+      }
+      const item = matched[off + i];
+      row.style.display = 'block';
+      row.className = item.cls;
+      row.textContent = item.line;
+    }
+    if (autoScroll) logBox.scrollTop = logBox.scrollHeight;
+    drawSparkline(start, count);
+  }
+
+  function setSliderCmd(id, arg, name) {
+    const v = Number(arg);
+    if (!arg || !Number.isFinite(v)) {
+      $('sparkInfo').textContent = 'Invalid :' + name + ' value';
+      return;
+    }
+    const el = $(id);
+    const lo = parseFloat(el.min), hi = parseFloat(el.max);
+    el.value = String(Math.min(hi, Math.max(lo, v)));
+    pushParams();
+  }
+
+  function runConsoleCommand(raw) {
+    const parts = raw.slice(1).trim().split(/\s+/);
+    const cmd = (parts[0] || '').toLowerCase();
+    const arg = parts[1];
+    if (cmd === 'help') {
+      $('sparkInfo').textContent = ':scene klein|s4 | :mode 0..2 | :preset 1..5 | :p/:beta/:dt X | :eig i j k l [m] | :slice c | :link v | :puncture 0|1';
+    } else if (cmd === 'scene') {
+      if (arg === 'klein' || arg === 's4') setScene(arg);
+      else $('sparkInfo').textContent = 'Invalid :scene (expected klein|s4)';
+    } else if (cmd === 'eig') {
+      const nums = parts.slice(1).map(x => (/^\d+$/.test(x) ? parseInt(x, 10) : -1));
+      if (nums.length < 4 || nums.length > 5 || nums.some(x => x < 1 || x > 82)) {
+        $('sparkInfo').textContent = 'Invalid :eig (need 4 or 5 distinct ints 1..82)';
+      } else {
+        const m4 = nums.length === 5 ? nums[4] : parseInt($('eig4').value, 10);
+        const set = new Set(nums.slice(0, nums.length === 5 ? 5 : 4));
+        if (set.size !== (nums.length === 5 ? 5 : 4)) {
+          $('sparkInfo').textContent = 'Invalid :eig (duplicate indices)';
+        } else {
+          if (nums.length === 5) M._s4_set_dim(5, U32()[pS4State + OS4_NORM]);
+          const rc = M._s4_set_eigs(nums[0], nums[1], nums[2], nums[3], m4);
+          if (rc === 0) { setScene('s4'); syncS4UI(); s4Dirty = true; }
+          else $('sparkInfo').textContent = 'Invalid :eig (rc=' + rc + ')';
+        }
+      }
+    } else if (cmd === 'slice') {
+      const v = Number(arg);
+      if (!arg || !Number.isFinite(v)) {
+        $('sparkInfo').textContent = 'Invalid :slice (expected -1..1)';
+      } else {
+        const c = Math.min(1, Math.max(-1, v));
+        setScene('s4');
+        setS4View(1);
+        $('slS4Slice').value = c.toFixed(2);
+        $('vS4Slice').textContent = c.toFixed(2);
+        M._s4_slice(c);
+        s4Dirty = true;
+        refreshS4Stats();
+      }
+    } else if (cmd === 'link') {
+      const v = /^\d+$/.test(arg || '') ? parseInt(arg, 10) : -1;
+      if (v < 0 || v >= S4_NV) {
+        $('sparkInfo').textContent = 'Invalid :link (expected 0..82)';
+      } else {
+        setScene('s4');
+        setS4View(2);
+        selectS4Link(v);
+      }
+    } else if (cmd === 'puncture') {
+      if (arg === '0' || arg === '1') {
+        setScene('s4');
+        M._s4_set_puncture(parseInt(arg, 10));
+        syncS4UI();
+        s4Dirty = true;
+      } else {
+        $('sparkInfo').textContent = 'Invalid :puncture (expected 0|1)';
+      }
+    } else if (cmd === 'mode') {
+      const m = /^[0-2]$/.test(arg || '') ? parseInt(arg, 10) : -1;
+      if (m >= 0) { M._klein_set_mode(m); syncSlidersFromState(); refreshLog(true); }
+      else $('sparkInfo').textContent = 'Invalid :mode (expected 0..2)';
+    } else if (cmd === 'preset') {
+      const pr = /^[1-5]$/.test(arg || '') ? parseInt(arg, 10) - 1 : -1;
+      if (pr >= 0) initPreset(pr);
+      else $('sparkInfo').textContent = 'Invalid :preset (expected 1..5)';
+    } else if (cmd === 'p') {
+      setSliderCmd('slP', arg, 'p');
+    } else if (cmd === 'beta') {
+      setSliderCmd('slBeta', arg, 'beta');
+    } else if (cmd === 'dt') {
+      setSliderCmd('slDt', arg, 'dt');
+    } else if (cmd === 'step') {
+      singleStep();
+    } else if (cmd === 'play') {
+      togglePlay();
+    } else if (cmd === 'reset') {
+      initPreset(curPreset < 0 ? 0 : curPreset, true);
+    } else {
+      $('sparkInfo').textContent = 'Unknown cmd :' + cmd + ' (try :help)';
+    }
+  }
+
+  function refreshStats() {
+    const s = readState();
+    $('stStep').textContent = s.step;
+    $('stVF').textContent = s.n_v + '/' + s.n_f;
+    $('stTpe').textContent = s.e_tpe.toFixed(2);
+    $('stWill').textContent = s.e_will.toFixed(3);
+    $('stGauss').textContent = s.e_gauss.toFixed(3);
+    $('stMink').textContent = s.e_mink.toFixed(3);
+    $('stGrad').textContent = s.gnorm.toFixed(3);
+    const isEl = $('stIsect');
+    isEl.textContent = s.isect;
+    isEl.className = s.isect > 0 ? 'hot' : 'ok';
+    $('stSep').textContent = s.min_sep.toFixed(4);
+    $('stArea').textContent = s.total_area.toFixed(2);
+  }
+
+  function downloadText(name, text, mime) {
+    const blob = new Blob([text], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportCSV() {
+    const u = U32(), f = F32();
+    const seq = u[pState + O_LOG_SEQ];
+    const head = u[pState + O_LOG_HEAD];
+    const count = Math.min(seq, KLOG_CAP);
+    const start = (head - count + KLOG_CAP) & KLOG_MASK;
+    const rows = ['seq,step,tag,mode,isect_cnt,e_tpe,e_will,e_gauss,e_mink,gnorm,dt,ms,min_sep,area_err,total_area,n_v,n_f'];
+    for (let i = 0; i < count; i++) {
+      const idx = (start + i) & KLOG_MASK;
+      const b = pLog + idx * LOG_STRIDE;
+      const w2 = u[b + L_TAG_MODE];
+      const tag = w2 & 0xffff;
+      const mode = (w2 >>> 16) & 0xffff;
+      rows.push([
+        u[b + L_SEQ], u[b + L_STEP], TAGS[tag] || tag, MODES[mode] || mode, u[b + L_ISECT],
+        f[b + L_E_TPE].toFixed(6), f[b + L_E_WILL].toFixed(6), f[b + L_E_GAUSS].toFixed(6), f[b + L_E_MINK].toFixed(6),
+        f[b + L_GNORM].toFixed(6), f[b + L_DT].toFixed(6), f[b + L_MS].toFixed(3),
+        f[b + L_MIN_SEP].toFixed(6), f[b + L_AREA_ERR].toFixed(6), f[b + L_TOTAL_AREA].toFixed(6),
+        u[b + L_NV], u[b + L_NF]
+      ].join(','));
+    }
+    const s = readState();
+    downloadText('klein_log_step' + s.step + '.csv', rows.join('\n') + '\n', 'text/csv');
+  }
+
+  function exportOBJ() {
+    const u = U32(), f = F32();
+    const s = readState();
+    const out = ['o klein_lab_step_' + s.step];
+    if (s.is4d) {
+      for (let i = 0; i < s.n_v; i++) {
+        const b = pPos4 + i * 4;
+        out.push('v ' + f[b].toFixed(6) + ' ' + f[b + 1].toFixed(6) +
+          ' ' + f[b + 2].toFixed(6) + ' ' + f[b + 3].toFixed(6));
+      }
+    } else {
+      for (let i = 0; i < s.n_v; i++) {
+        const b = pPos3 + i * 3;
+        out.push('v ' + f[b].toFixed(6) + ' ' + f[b + 1].toFixed(6) + ' ' + f[b + 2].toFixed(6));
+      }
+    }
+    for (let fi = 0; fi < s.n_f; fi++) {
+      const b = pTri + fi * 3;
+      out.push('f ' + (u[b] + 1) + ' ' + (u[b + 1] + 1) + ' ' + (u[b + 2] + 1));
+    }
+    downloadText('klein_lab_' + (s.is4d ? '4d_' : '3d_') + 'step' + s.step + '.obj',
+      out.join('\n') + '\n', 'text/plain');
+  }
+
+  function loadOBJText(text) {
+    const verts = [];
+    const tris = [];
+    let hasW = false;
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i].trim();
+      if (!ln || ln[0] === '#') continue;
+      const tok = ln.split(/\s+/);
+      if (tok[0] === 'v' && tok.length >= 4) {
+        const x = parseFloat(tok[1]);
+        const y = parseFloat(tok[2]);
+        const z = parseFloat(tok[3]);
+        const w = tok.length >= 5 ? parseFloat(tok[4]) : 0.0;
+        if (tok.length >= 5 && Number.isFinite(w) && Math.abs(w) > 1e-6) hasW = true;
+        if (Number.isFinite(x) && Number.isFinite(y) && Number.isFinite(z)) {
+          verts.push(x, y, z, Number.isFinite(w) ? w : 0.0);
+        }
+      } else if (tok[0] === 'f' && tok.length >= 4) {
+        const nvCur = verts.length / 4;
+        const poly = [];
+        for (let k = 1; k < tok.length; k++) {
+          const raw = parseInt(tok[k].split('/')[0], 10);
+          if (!Number.isFinite(raw) || raw === 0) continue;
+          const idx = raw > 0 ? raw - 1 : nvCur + raw;
+          if (idx >= 0 && idx < nvCur) poly.push(idx);
+        }
+        for (let k = 1; k + 1 < poly.length; k++) {
+          tris.push(poly[0], poly[k], poly[k + 1]);
+        }
+      }
+    }
+    const rawNv = (verts.length / 4) | 0;
+    const rawNf = (tris.length / 3) | 0;
+    const truncated = (rawNv > KMAX_V || rawNf > KMAX_F);
+    const nv = Math.min(rawNv, KMAX_V);
+    const nf = Math.min(rawNf, KMAX_F);
+    if (nv < 3 || nf < 1) {
+      $('sparkInfo').textContent = 'OBJ load failed: need >=3 verts & >=1 face';
+      return;
+    }
+
+    let cx = 0, cy = 0, cz = 0, cw = 0;
+    for (let i = 0; i < nv; i++) {
+      cx += verts[i * 4 + 0];
+      cy += verts[i * 4 + 1];
+      cz += verts[i * 4 + 2];
+      cw += verts[i * 4 + 3];
+    }
+    cx /= nv; cy /= nv; cz /= nv; cw /= nv;
+    let rmax = 1e-6;
+    for (let i = 0; i < nv; i++) {
+      const dx = verts[i * 4 + 0] - cx;
+      const dy = verts[i * 4 + 1] - cy;
+      const dz = verts[i * 4 + 2] - cz;
+      const dw = hasW ? (verts[i * 4 + 3] - cw) : 0;
+      const r = Math.sqrt(dx * dx + dy * dy + dz * dz + dw * dw);
+      if (r > rmax) rmax = r;
+    }
+    const sc = 1.35 / rmax;
+    const f = F32(), u = U32();
+    for (let i = 0; i < nv; i++) {
+      f[pPos4 + i * 4 + 0] = (verts[i * 4 + 0] - cx) * sc;
+      f[pPos4 + i * 4 + 1] = (verts[i * 4 + 1] - cy) * sc;
+      f[pPos4 + i * 4 + 2] = (verts[i * 4 + 2] - cz) * sc;
+      f[pPos4 + i * 4 + 3] = hasW ? (verts[i * 4 + 3] - cw) * sc : 0.0;
+    }
+    let validF = 0;
+    for (let fi = 0; fi < nf; fi++) {
+      const a = tris[fi * 3 + 0], b = tris[fi * 3 + 1], c = tris[fi * 3 + 2];
+      if (a < nv && b < nv && c < nv && a !== b && b !== c && a !== c) {
+        u[pTri + validF * 3 + 0] = a;
+        u[pTri + validF * 3 + 1] = b;
+        u[pTri + validF * 3 + 2] = c;
+        validF++;
+      }
+    }
+    if (validF < 1) {
+      $('sparkInfo').textContent = 'OBJ load failed: no valid triangles';
+      return;
+    }
+    const rc = M._klein_load_mesh(nv, validF, hasW ? 1 : 0);
+    if (rc === 0) {
+      M._klein_set_mode(hasW ? 0 : 2);
+      M._klein_project_4d(rot4.xw, rot4.yw, rot4.zw, rot4.sw);
+      curPreset = -1;
+      topoDirty = true;
+      vboDirty = true;
+      syncSlidersFromState();
+      const heavy = (nv > 800 || validF > 1500);
+      if (heavy && playing) setPlaying(false);
+      if (truncated || heavy) {
+        M._klein_log_emit(6, 0, 0, 0, 0, 0, 0, 0, 0);
+        const msgs = [];
+        if (truncated) msgs.push('OBJ truncated ' + rawNv + '/' + KMAX_V + 'V ' + rawNf + '/' + KMAX_F + 'F');
+        if (heavy) msgs.push('Heavy mesh (' + nv + 'V/' + validF + 'F) paused to keep UI responsive — use Step [S] or Play');
+        $('sparkInfo').textContent = 'WARN: ' + msgs.join(' | ');
+      }
+      refreshLog(true);
+    } else {
+      $('sparkInfo').textContent = 'OBJ rejected by WASM core (rc=' + rc + ')';
+    }
+  }
+
+  document.querySelectorAll('#presetBar button').forEach(b => {
+    b.addEventListener('click', () => initPreset(Number(b.dataset.p)));
+  });
+
+  document.querySelectorAll('#modeBar button').forEach(b => {
+    b.addEventListener('click', () => {
+      M._klein_set_mode(Number(b.dataset.m));
+      syncSlidersFromState();
+      refreshLog(true);
+    });
+  });
+
+  document.querySelectorAll('#tagFilterBar button').forEach(b => {
+    b.addEventListener('click', () => {
+      tagFilter = Number(b.dataset.tag);
+      document.querySelectorAll('#tagFilterBar button').forEach(x => {
+        x.classList.toggle('on', Number(x.dataset.tag) === tagFilter);
+      });
+      refreshLog(true);
+    });
+  });
+
+  $('btnAutoScroll').addEventListener('click', () => {
+    autoScroll = !autoScroll;
+    $('btnAutoScroll').classList.toggle('on', autoScroll);
+    $('btnAutoScroll').textContent = autoScroll ? 'Scroll' : 'Pinned';
+    if (autoScroll) logBox.scrollTop = logBox.scrollHeight;
+  });
+
+  $('cmdIn').addEventListener('input', () => {
+    const val = $('cmdIn').value.trim();
+    textFilter = val.startsWith(':') ? '' : val;
+    refreshLog(true);
+  });
+
+  $('cmdIn').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      const val = $('cmdIn').value.trim();
+      if (val.startsWith(':')) {
+        runConsoleCommand(val);
+        $('cmdIn').value = '';
+        textFilter = '';
+        refreshLog(true);
+      }
+    }
+  });
+
+  ['slP', 'slBeta', 'slEps', 'slArea', 'slDt'].forEach(id => {
+    $(id).addEventListener('input', pushParams);
+  });
+
+  $('slNoise').addEventListener('input', () => {
+    $('vNoise').textContent = parseFloat($('slNoise').value).toFixed(2);
+  });
+
+  $('slSub').addEventListener('input', () => {
+    substeps = parseInt($('slSub').value, 10) || 1;
+    $('vSub').textContent = substeps;
+  });
+
+  function update4DSliders() {
+    rot4.xw = parseFloat($('slXW').value);
+    rot4.yw = parseFloat($('slYW').value);
+    rot4.zw = parseFloat($('slZW').value);
+    rot4.sw = parseFloat($('slSW').value);
+    $('vXW').textContent = rot4.xw.toFixed(2);
+    $('vYW').textContent = rot4.yw.toFixed(2);
+    $('vZW').textContent = rot4.zw.toFixed(2);
+    $('vSW').textContent = rot4.sw > 0.01 ? rot4.sw.toFixed(1) : 'ORTH';
+    M._klein_project_4d(rot4.xw, rot4.yw, rot4.zw, rot4.sw);
+    vboDirty = true;
+  }
+
+  ['slXW', 'slYW', 'slZW', 'slSW'].forEach(id => $(id).addEventListener('input', update4DSliders));
+
+  $('btnSpin4').addEventListener('click', () => {
+    rot4.spin = !rot4.spin;
+    $('btnSpin4').classList.toggle('on', rot4.spin);
+  });
+
+  $('btnOrtho').addEventListener('click', () => {
+    rot4.sw = rot4.sw > 0.01 ? 0.0 : 2.4;
+    $('slSW').value = rot4.sw;
+    update4DSliders();
+  });
+
+  function setPlaying(flag) {
+    playing = !!flag;
+    $('btnPlay').textContent = playing ? 'Pause [Space]' : 'Play [Space]';
+    $('btnPlay').classList.toggle('on', playing);
+  }
+
+  function togglePlay() {
+    setPlaying(!playing);
+  }
+
+  function singleStep() {
+    const t0 = performance.now();
+    M._klein_step(0.0);
+    M._klein_log_set_ms(performance.now() - t0);
+    M._klein_project_4d(rot4.xw, rot4.yw, rot4.zw, rot4.sw);
+    vboDirty = true;
+    refreshLog(false);
+    refreshStats();
+  }
+
+  $('btnPlay').addEventListener('click', togglePlay);
+  $('btnStep').addEventListener('click', singleStep);
+  $('btnReset').addEventListener('click', () => initPreset(curPreset < 0 ? 0 : curPreset, true));
+
+  $('btnColor').addEventListener('click', () => {
+    colorMode = (colorMode + 1) % 3;
+    $('btnColor').textContent = 'Color: ' + COLOR_NAMES[colorMode] + ' [C]';
+  });
+
+  $('btnWire').addEventListener('click', () => {
+    wireOn ^= 1;
+    $('btnWire').classList.toggle('on', !!wireOn);
+  });
+
+  $('btnFacet').addEventListener('click', () => {
+    facetOn ^= 1;
+    $('btnFacet').classList.toggle('on', !!facetOn);
+  });
+
+  $('btnHud').addEventListener('click', () => {
+    const h = $('hud').classList.toggle('hidden');
+    $('btnHud').classList.toggle('on', !h);
+  });
+
+  $('btnTerm').addEventListener('click', () => {
+    const h = $('term').classList.toggle('hidden');
+    $('btnTerm').classList.toggle('on', !h);
+  });
+
+  $('btnExpCsv').addEventListener('click', exportCSV);
+  $('btnExpObj').addEventListener('click', exportOBJ);
+  $('btnLoadObj').addEventListener('click', () => $('filein').click());
+  $('filein').addEventListener('change', (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    f.text().then(loadOBJText);
+    ev.target.value = '';
+  });
+
+  window.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    $('drop').classList.add('show');
+  });
+  window.addEventListener('dragleave', (e) => {
+    if (e.relatedTarget === null) $('drop').classList.remove('show');
+  });
+  window.addEventListener('drop', (e) => {
+    e.preventDefault();
+    $('drop').classList.remove('show');
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) f.text().then(loadOBJText);
+  });
+
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => {
+    dragMode = (e.button === 2 || e.shiftKey) ? 2 : 1;
+    lx = e.clientX; ly = e.clientY;
+    downX = e.clientX; downY = e.clientY;
+  });
+  window.addEventListener('mouseup', (e) => {
+    const wasOrbit = (dragMode === 1);
+    dragMode = 0;
+    if (wasOrbit && activeScene === 's4' && s4View === 0 && Math.hypot(e.clientX - downX, e.clientY - downY) < 5) {
+      pickS4Vertex(e.clientX, e.clientY);
+    }
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!dragMode) return;
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    if (dragMode === 1) {
+      cam.yaw -= dx * 0.007;
+      cam.pitch = Math.max(-1.52, Math.min(1.52, cam.pitch + dy * 0.007));
+    } else {
+      const s = cam.dist * 0.0018;
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const rx = cy, ry = 0, rz = -sy;
+      const ux = -sp * sy, uy = cp, uz = -sp * cy;
+      cam.tx += (-dx * rx + dy * ux) * s;
+      cam.ty += (-dx * ry + dy * uy) * s;
+      cam.tz += (-dx * rz + dy * uz) * s;
+    }
+  });
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    cam.dist = Math.max(1.2, Math.min(18.0, cam.dist * Math.exp(e.deltaY * 0.0012)));
+  }, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    const k = e.key.toLowerCase();
+    if (k === 'u') { $('btnHud').click(); return; }
+    if (k === 'l') { $('btnTerm').click(); return; }
+    if (activeScene === 's4') {
+      if (k === ' ') { e.preventDefault(); if (s4View === 1) $('btnS4Scan').click(); else $('btnS4Spin').click(); }
+      else if (k === '1') setS4View(0);
+      else if (k === '2') setS4View(1);
+      else if (k === '3') setS4View(2);
+      return;
+    }
+    if (k === ' ') { e.preventDefault(); togglePlay(); }
+    else if (k === 's') singleStep();
+    else if (k === 'r') initPreset(curPreset < 0 ? 0 : curPreset, true);
+    else if (k === 'w') $('btnWire').click();
+    else if (k === 'f') $('btnFacet').click();
+    else if (k === 'c') $('btnColor').click();
+    else if (k >= '1' && k <= '5') initPreset(Number(k) - 1);
+  });
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.floor(window.innerWidth * dpr);
+    const h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const selLink = $('selS4Link');
+  for (let i = 0; i < S4_NV; i++) {
+    const opt = document.createElement('option');
+    opt.value = String(i);
+    opt.textContent = 'v=' + i + ' (deg ' + U8()[pS4Deg + i] + ')';
+    selLink.appendChild(opt);
+  }
+
+  function setScene(sc) {
+    activeScene = (sc === 's4') ? 's4' : 'klein';
+    const isS4 = (activeScene === 's4');
+    $('scKlein').classList.toggle('on', !isS4);
+    $('scS4').classList.toggle('on', isS4);
+    $('kleinPanel').style.display = isS4 ? 'none' : '';
+    $('s4Panel').style.display = isS4 ? '' : 'none';
+    $('hdrTitle').textContent = isS4 ? 'EXOTIC S⁴ (K₈₃)' : 'KLEIN-LAB';
+    if (isS4) {
+      s4Dirty = true;
+      syncS4UI();
+    } else {
+      vboDirty = true;
+    }
+  }
+
+  function syncS4ActiveViewGeometry() {
+    if (s4View === 1) M._s4_slice(F32()[pS4State + OS4_SLICE]);
+    else if (s4View === 2) M._s4_build_link(U32()[pS4State + OS4_LINKV]);
+  }
+
+  function setS4View(v) {
+    s4View = v;
+    document.querySelectorAll('#s4ViewBar button').forEach(b => b.classList.toggle('on', Number(b.dataset.s4v) === v));
+    $('s4SecSpec').style.display = (v === 0) ? '' : 'none';
+    $('s4SecTomo').style.display = (v === 1) ? '' : 'none';
+    $('s4SecLink').style.display = (v === 2) ? '' : 'none';
+    syncS4ActiveViewGeometry();
+    refreshS4Stats();
+    s4Dirty = true;
+  }
+
+  function selectS4Link(v) {
+    M._s4_build_link(v);
+    $('selS4Link').value = String(v);
+    s4Dirty = true;
+    refreshS4Stats();
+  }
+
+  function syncS4UI() {
+    const u = U32(), f = F32();
+    const lap = u[pS4State + OS4_LAP];
+    const dim = u[pS4State + OS4_DIM];
+    const norm = u[pS4State + OS4_NORM];
+    const punc = u[pS4State + OS4_PUNC];
+    const cm = u[pS4State + OS4_CMODE];
+    $('btnS4Lap0').classList.toggle('on', lap === 0);
+    $('btnS4Lap1').classList.toggle('on', lap === 1);
+    $('btnS4Dim4').classList.toggle('on', dim === 4);
+    $('btnS4Dim5').classList.toggle('on', dim === 5);
+    $('btnS4Norm').classList.toggle('on', !!norm);
+    $('btnS4Punc').classList.toggle('on', !!punc);
+    $('s4RowXV').style.display = (dim === 5) ? '' : 'none';
+    $('s4RowWV').style.display = (dim === 5) ? '' : 'none';
+    document.querySelectorAll('#s4ColorBar button').forEach(b => b.classList.toggle('on', Number(b.dataset.s4c) === cm));
+    for (let k = 0; k < 5; k++) $('eig' + k).value = String(u[pS4State + OS4_EIG + k]);
+    $('selS4Link').value = String(u[pS4State + OS4_LINKV]);
+    const sc = f[pS4State + OS4_SLICE];
+    $('slS4Slice').value = sc.toFixed(2);
+    $('vS4Slice').textContent = sc.toFixed(2);
+    refreshS4Stats();
+  }
+
+  function refreshS4Stats() {
+    const u = U32(), f = F32();
+    const punc = u[pS4State + OS4_PUNC];
+    const chi = u[pS4State + OS4_CHI] | 0;
+    const lchi = u[pS4State + OS4_LCHI] | 0;
+    $('stS4Comp').textContent = punc ? ('B⁴ (χ=' + chi + ')') : ('S⁴ (χ=' + chi + ')');
+    $('stS4Nf4').textContent = String(u[pS4State + OS4_ACTNF4]);
+    $('stS4Tomo').textContent = String(u[pS4State + OS4_TOMON]);
+    $('stS4Tms').textContent = f[pS4State + OS4_TOMOMS].toFixed(2);
+    $('stS4Sms').textContent = f[pS4State + OS4_SPECMS].toFixed(2);
+    $('stS4Lv').textContent = String(u[pS4State + OS4_LINKV]);
+    $('stS4Lf').textContent = u[pS4State + OS4_LF] + ',' + u[pS4State + OS4_LF + 1] + ',' + u[pS4State + OS4_LF + 2] + ',' + u[pS4State + OS4_LF + 3];
+    $('stS4Lchi').textContent = String(lchi);
+    const ev = f.subarray(pS4EvF32, pS4EvF32 + 5);
+    $('stS4Ev').textContent = 'λ₀..₄: ' + ev[0].toFixed(2) + ', ' + ev[1].toFixed(2) + ', ' + ev[2].toFixed(2) + ', ' + ev[3].toFixed(2) + ', ' + ev[4].toFixed(2);
+  }
+
+  function pickS4Vertex(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ny = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const pos = F32().subarray(pS4Pos3, pS4Pos3 + S4_NV * 3);
+    let best = -1, bestD = 0.06;
+    for (let i = 0; i < S4_NV; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+      const cx = mMVP[0]*x + mMVP[4]*y + mMVP[8]*z + mMVP[12];
+      const cy = mMVP[1]*x + mMVP[5]*y + mMVP[9]*z + mMVP[13];
+      const cw = mMVP[3]*x + mMVP[7]*y + mMVP[11]*z + mMVP[15];
+      if (cw <= 0.01) continue;
+      const d = Math.hypot(cx / cw - nx, cy / cw - ny);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    if (best >= 0) {
+      selectS4Link(best);
+      $('sparkInfo').textContent = 'Selected K83 vertex v=' + best + ' (deg ' + U8()[pS4Deg + best] + ')';
+    }
+  }
+
+  function uploadS4Buffers() {
+    const u = U32(), f = F32(), u16 = U16(), u8 = U8();
+    gl.bindVertexArray(null);
+    if (s4View === 0) {
+      const pos = f.subarray(pS4Pos3, pS4Pos3 + S4_NV * 3);
+      const attr = f.subarray(pS4VAttr, pS4VAttr + S4_NV);
+      const punc = u[pS4State + OS4_PUNC];
+      const lv = u[pS4State + OS4_LINKV];
+      for (let i = 0; i < S4_NV; i++) {
+        s4PtPuncScratch[i] = ((punc && u8[pS4IsPunc + i]) || i === lv) ? 1.0 : 0.0;
+      }
+      const maxD2 = s4EdgeMax * s4EdgeMax;
+      const ne = u[pS4State + OS4_NEDGES];
+      let ec = 0;
+      for (let e = 0; e < ne; e++) {
+        const a = u16[pS4Edges + e * 2], b = u16[pS4Edges + e * 2 + 1];
+        const dx = pos[a*3] - pos[b*3], dy = pos[a*3+1] - pos[b*3+1], dz = pos[a*3+2] - pos[b*3+2];
+        if (dx*dx + dy*dy + dz*dz <= maxD2) {
+          s4EdgeIdxScratch[ec++] = a;
+          s4EdgeIdxScratch[ec++] = b;
+        }
+      }
+      s4EdgeCount = ec;
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4PtPosVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, pos, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4PtAttrVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, attr, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4PtPuncVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, s4PtPuncScratch, gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, s4EdgeEbo);
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER, 0, s4EdgeIdxScratch.subarray(0, ec));
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, null);
+      if (punc) {
+        const pnt = u[pS4State + OS4_PUNCN];
+        gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPosVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4PuncPos, pS4PuncPos + pnt * 9), gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, s4TriNrmVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4PuncNrm, pS4PuncNrm + pnt * 9), gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, s4TriAttrVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pnt * 3), gl.DYNAMIC_DRAW);
+        gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPuncVbo);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pnt * 3).fill(1.0), gl.DYNAMIC_DRAW);
+      }
+    } else if (s4View === 1) {
+      const nt = u[pS4State + OS4_TOMON];
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPosVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4TomoPos, pS4TomoPos + nt * 9), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriNrmVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4TomoNrm, pS4TomoNrm + nt * 9), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriAttrVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4TomoAttr, pS4TomoAttr + nt * 3), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPuncVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4TomoPunc, pS4TomoPunc + nt * 3), gl.DYNAMIC_DRAW);
+    } else {
+      const nt = u[pS4State + OS4_LINKN];
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPosVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4LinkPos, pS4LinkPos + nt * 9), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriNrmVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4LinkNrm, pS4LinkNrm + nt * 9), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriAttrVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4LinkAttr, pS4LinkAttr + nt * 3), gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, s4TriPuncVbo);
+      gl.bufferData(gl.ARRAY_BUFFER, f.subarray(pS4LinkPunc, pS4LinkPunc + nt * 3), gl.DYNAMIC_DRAW);
+    }
+    s4Dirty = false;
+  }
+
+  $('scKlein').addEventListener('click', () => setScene('klein'));
+  $('scS4').addEventListener('click', () => setScene('s4'));
+  document.querySelectorAll('#s4ViewBar button').forEach(b => {
+    b.addEventListener('click', () => setS4View(Number(b.dataset.s4v)));
+  });
+  $('btnS4Lap0').addEventListener('click', () => { M._s4_set_lap(0); syncS4UI(); s4Dirty = true; });
+  $('btnS4Lap1').addEventListener('click', () => { M._s4_set_lap(1); syncS4UI(); s4Dirty = true; });
+  $('btnS4Dim4').addEventListener('click', () => { M._s4_set_dim(4, U32()[pS4State + OS4_NORM]); syncS4UI(); s4Dirty = true; });
+  $('btnS4Dim5').addEventListener('click', () => { M._s4_set_dim(5, U32()[pS4State + OS4_NORM]); syncS4UI(); s4Dirty = true; });
+  $('btnS4Norm').addEventListener('click', () => {
+    const cur = U32()[pS4State + OS4_NORM];
+    M._s4_set_dim(U32()[pS4State + OS4_DIM], cur ? 0 : 1);
+    syncS4UI(); s4Dirty = true;
+  });
+  $('btnS4Punc').addEventListener('click', () => {
+    const cur = U32()[pS4State + OS4_PUNC];
+    M._s4_set_puncture(cur ? 0 : 1);
+    syncS4UI(); s4Dirty = true;
+  });
+  $('btnS4EigApply').addEventListener('click', () => {
+    const m = [0,1,2,3,4].map(k => parseInt($('eig' + k).value, 10));
+    const rc = M._s4_set_eigs(m[0], m[1], m[2], m[3], m[4]);
+    if (rc === 0) { syncS4UI(); s4Dirty = true; }
+    else $('sparkInfo').textContent = 'Invalid eigenmodes (need distinct 1..82)';
+  });
+  document.querySelectorAll('#s4ColorBar button').forEach(b => {
+    b.addEventListener('click', () => {
+      M._s4_set_color_mode(Number(b.dataset.s4c));
+      syncS4UI(); s4Dirty = true;
+    });
+  });
+  $('slS4Edge').addEventListener('input', () => {
+    s4EdgeMax = parseFloat($('slS4Edge').value);
+    $('vS4Edge').textContent = s4EdgeMax.toFixed(2);
+    s4Dirty = true;
+  });
+  $('slS4Slice').addEventListener('input', () => {
+    const c = parseFloat($('slS4Slice').value);
+    $('vS4Slice').textContent = c.toFixed(2);
+    M._s4_slice(c);
+    s4Dirty = true;
+    refreshS4Stats();
+  });
+  $('btnS4Scan').addEventListener('click', () => {
+    s4ScanOn = !s4ScanOn;
+    $('btnS4Scan').classList.toggle('on', s4ScanOn);
+  });
+  $('selS4Link').addEventListener('change', () => selectS4Link(parseInt($('selS4Link').value, 10)));
+  $('btnS4Hub').addEventListener('click', () => selectS4Link(52));
+  $('btnS4Thin').addEventListener('click', () => selectS4Link(81));
+  ['XW','YW','ZW','XV','WV'].forEach(ax => {
+    const sl = $('slS4' + ax), vl = $('vS4' + ax), key = ax.toLowerCase();
+    sl.addEventListener('input', () => {
+      s4Rot[key] = parseFloat(sl.value);
+      vl.textContent = s4Rot[key].toFixed(2);
+      M._s4_set_rotation(s4Rot.xw, s4Rot.yw, s4Rot.zw, s4Rot.xv, s4Rot.wv);
+      syncS4ActiveViewGeometry();
+      s4Dirty = true;
+      refreshS4Stats();
+    });
+  });
+  $('btnS4Spin').addEventListener('click', () => {
+    s4Spin = !s4Spin;
+    $('btnS4Spin').classList.toggle('on', s4Spin);
+  });
+  M._s4_set_rotation(s4Rot.xw, s4Rot.yw, s4Rot.zw, s4Rot.xv, s4Rot.wv);
+  syncS4UI();
+
+  initPreset(0);
+  $('btnHud').classList.add('on');
+
+  let prevT = performance.now();
+  function frame(now) {
+    const dtSec = Math.min((now - prevT) * 0.001, 0.05);
+    prevT = now;
+
+    if (glLost) {
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    if (activeScene === 's4') {
+      let rotChanged = false;
+      if (s4Spin) {
+        s4Rot.xw = ((s4Rot.xw + dtSec * 0.35 + Math.PI) % (2 * Math.PI)) - Math.PI;
+        s4Rot.yw = ((s4Rot.yw + dtSec * 0.22 + Math.PI) % (2 * Math.PI)) - Math.PI;
+        if (U32()[pS4State + OS4_DIM] === 5) {
+          s4Rot.xv = ((s4Rot.xv + dtSec * 0.17 + Math.PI) % (2 * Math.PI)) - Math.PI;
+          $('slS4XV').value = s4Rot.xv.toFixed(2);
+          $('vS4XV').textContent = s4Rot.xv.toFixed(2);
+        }
+        $('slS4XW').value = s4Rot.xw.toFixed(2);
+        $('vS4XW').textContent = s4Rot.xw.toFixed(2);
+        $('slS4YW').value = s4Rot.yw.toFixed(2);
+        $('vS4YW').textContent = s4Rot.yw.toFixed(2);
+        M._s4_set_rotation(s4Rot.xw, s4Rot.yw, s4Rot.zw, s4Rot.xv, s4Rot.wv);
+        if (s4View === 1 && !s4ScanOn) M._s4_slice(F32()[pS4State + OS4_SLICE]);
+        else if (s4View === 2) M._s4_build_link(U32()[pS4State + OS4_LINKV]);
+        rotChanged = true;
+      }
+      if (s4View === 1 && s4ScanOn) {
+        let c = F32()[pS4State + OS4_SLICE] + s4ScanDir * dtSec * 0.42;
+        if (c > 0.96) { c = 0.96; s4ScanDir = -1; }
+        if (c < -0.96) { c = -0.96; s4ScanDir = 1; }
+        $('slS4Slice').value = c.toFixed(2);
+        $('vS4Slice').textContent = c.toFixed(2);
+        M._s4_slice(c);
+        rotChanged = true;
+      }
+      if (rotChanged) { s4Dirty = true; refreshS4Stats(); }
+      if (s4Dirty) uploadS4Buffers();
+
+      resize();
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthFunc(gl.LESS);
+      gl.disable(gl.CULL_FACE);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0.043, 0.055, 0.078, 1.0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+      const ex = cam.tx + cam.dist * cp * sy;
+      const ey = cam.ty + cam.dist * sp;
+      const ez = cam.tz + cam.dist * cp * cy;
+      mat4Persp(mProj, 0.72, canvas.width / Math.max(canvas.height, 1), 0.05, 80.0);
+      mat4LookAt(mView, ex, ey, ez, cam.tx, cam.ty, cam.tz);
+      mat4Mul(mMVP, mProj, mView);
+
+      if (s4View === 0) {
+        gl.useProgram(s4LProg);
+        gl.uniformMatrix4fv(uS4LMVP, false, mMVP);
+        gl.bindVertexArray(s4PtVao);
+        gl.uniform1i(uS4LIsPts, 0);
+        gl.uniform1f(uS4LPtSize, 1.0);
+        gl.uniform1f(uS4LAlpha, 0.34);
+        if (s4EdgeCount > 0) gl.drawElements(gl.LINES, s4EdgeCount, gl.UNSIGNED_SHORT, 0);
+        gl.uniform1i(uS4LIsPts, 1);
+        gl.uniform1f(uS4LPtSize, 7.5);
+        gl.uniform1f(uS4LAlpha, 0.96);
+        gl.drawArrays(gl.POINTS, 0, S4_NV);
+        gl.bindVertexArray(null);
+        if (U32()[pS4State + OS4_PUNC]) {
+          const pnt = U32()[pS4State + OS4_PUNCN];
+          if (pnt > 0) {
+            gl.useProgram(s4Prog);
+            gl.uniformMatrix4fv(uS4MVP, false, mMVP);
+            gl.uniform3f(uS4Cam, ex, ey, ez);
+            gl.uniform1i(uS4ForcePunc, 1);
+            gl.uniform1f(uS4Alpha, 0.78);
+            gl.bindVertexArray(s4TriVao);
+            gl.drawArrays(gl.TRIANGLES, 0, pnt * 3);
+            gl.bindVertexArray(null);
+          }
+        }
+      } else {
+        const nt = (s4View === 1) ? U32()[pS4State + OS4_TOMON] : U32()[pS4State + OS4_LINKN];
+        if (nt > 0) {
+          gl.useProgram(s4Prog);
+          gl.uniformMatrix4fv(uS4MVP, false, mMVP);
+          gl.uniform3f(uS4Cam, ex, ey, ez);
+          gl.uniform1i(uS4ForcePunc, 0);
+          gl.uniform1f(uS4Alpha, 0.94);
+          gl.bindVertexArray(s4TriVao);
+          gl.drawArrays(gl.TRIANGLES, 0, nt * 3);
+          gl.bindVertexArray(null);
+        }
+      }
+      gl.disable(gl.BLEND);
+      requestAnimationFrame(frame);
+      return;
+    }
+
+    if (playing) {
+      for (let i = 0; i < substeps; i++) {
+        const t0 = performance.now();
+        M._klein_step(0.0);
+        M._klein_log_set_ms(performance.now() - t0);
+      }
+      vboDirty = true;
+    }
+
+    const is4d = U32()[pState + O_IS4D];
+    if (is4d && rot4.spin) {
+      rot4.xw = ((rot4.xw + dtSec * 0.38 + Math.PI) % (2 * Math.PI)) - Math.PI;
+      rot4.yw = ((rot4.yw + dtSec * 0.21 + Math.PI) % (2 * Math.PI)) - Math.PI;
+      $('slXW').value = rot4.xw.toFixed(2);
+      $('vXW').textContent = rot4.xw.toFixed(2);
+      $('slYW').value = rot4.yw.toFixed(2);
+      $('vYW').textContent = rot4.yw.toFixed(2);
+      vboDirty = true;
+    }
+
+    if (vboDirty) {
+      M._klein_project_4d(rot4.xw, rot4.yw, rot4.zw, rot4.sw);
+      uploadBuffersZeroCopy();
+    }
+
+    refreshStats();
+    refreshLog(false);
+
+    resize();
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
+    gl.disable(gl.CULL_FACE);
+    gl.clearColor(0.043, 0.055, 0.078, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+    const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+    const ex = cam.tx + cam.dist * cp * sy;
+    const ey = cam.ty + cam.dist * sp;
+    const ez = cam.tz + cam.dist * cp * cy;
+    mat4Persp(mProj, 0.72, canvas.width / Math.max(canvas.height, 1), 0.05, 80.0);
+    mat4LookAt(mView, ex, ey, ez, cam.tx, cam.ty, cam.tz);
+    mat4Mul(mMVP, mProj, mView);
+
+    if (wireOn) {
+      gl.enable(gl.POLYGON_OFFSET_FILL);
+      gl.polygonOffset(1.0, 1.0);
+    } else {
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+    }
+
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(uMVP, false, mMVP);
+    gl.uniform3f(uCam, ex, ey, ez);
+    gl.uniform1i(uColorMode, colorMode);
+    gl.uniform1i(uFacet, facetOn);
+    gl.uniform1i(uIs4D, is4d);
+    gl.uniform1f(uTime, now * 0.001);
+
+    gl.uniform1i(uHighlight, 0);
+    gl.bindVertexArray(vao);
+    const nf = U32()[pState + O_NF];
+    gl.drawElements(gl.TRIANGLES, nf * 3, gl.UNSIGNED_INT, 0);
+
+    if (isectIdxCount > 0) {
+      gl.depthFunc(gl.LEQUAL);
+      gl.uniform1i(uHighlight, 1);
+      gl.bindVertexArray(isectVao);
+      gl.drawElements(gl.TRIANGLES, isectIdxCount, gl.UNSIGNED_INT, 0);
+    }
+
+    if (wireOn && wireEdgeCount > 0) {
+      gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.depthFunc(gl.LEQUAL);
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(wireProg);
+      gl.uniformMatrix4fv(uWireMVP, false, mMVP);
+      gl.bindVertexArray(wireVao);
+      gl.drawElements(gl.LINES, wireEdgeCount, gl.UNSIGNED_INT, 0);
+      gl.disable(gl.BLEND);
+    }
+
+    gl.bindVertexArray(null);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>
